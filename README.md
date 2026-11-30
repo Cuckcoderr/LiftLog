@@ -6,7 +6,7 @@ LiftLog is an offline workout journal for Android. It records what you actually 
 - No account, no network permission, no ads; data stays on the device
 - Kotlin with plain Android views and SQLite; no runtime libraries to add
 
-[Published APK releases](https://github.com/Raaandam/LiftLog/releases/latest/download/LiftLog.apk) may be older than this source. To get everything described here, [build it yourself](#build-and-run).
+[Download LiftLog for Android](https://github.com/Raaandam/LiftLog/releases/latest/download/LiftLog.apk) or [open the release page](https://github.com/Raaandam/LiftLog/releases/latest) for the Android Studio project.
 
 ## Contents
 
