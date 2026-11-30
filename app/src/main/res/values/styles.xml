@@ -1,10 +1,120 @@
 <resources>
     <style name="Theme.LiftLog" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#101411</item>
-        <item name="android:navigationBarColor">#101411</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:colorAccent">#C8F36B</item>
+        <item name="android:colorBackground">#0F1211</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#1B1E1C</item>
+        <item name="android:statusBarColor">#0F1211</item>
+        <item name="android:navigationBarColor">#0F1211</item>
+    </style>
+    <style name="Theme.LiftLog.Ocean" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#5CC8FF</item>
+        <item name="android:colorBackground">#0B1320</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#171F2B</item>
+        <item name="android:statusBarColor">#0B1320</item>
+        <item name="android:navigationBarColor">#0B1320</item>
+    </style>
+    <style name="Theme.LiftLog.Ember" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF8A4C</item>
+        <item name="android:colorBackground">#151110</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#201D1B</item>
+        <item name="android:statusBarColor">#151110</item>
+        <item name="android:navigationBarColor">#151110</item>
+    </style>
+    <style name="Theme.LiftLog.Rose" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF7AA8</item>
+        <item name="android:colorBackground">#171014</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#221C1F</item>
+        <item name="android:statusBarColor">#171014</item>
+        <item name="android:navigationBarColor">#171014</item>
+    </style>
+    <style name="Theme.LiftLog.Violet" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B79CFF</item>
+        <item name="android:colorBackground">#12101A</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#1E1C25</item>
+        <item name="android:statusBarColor">#12101A</item>
+        <item name="android:navigationBarColor">#12101A</item>
+    </style>
+    <style name="Theme.LiftLog.Gold" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#F2C14E</item>
+        <item name="android:colorBackground">#121110</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#1E1D1B</item>
+        <item name="android:statusBarColor">#121110</item>
+        <item name="android:navigationBarColor">#121110</item>
+    </style>
+    <style name="Theme.LiftLog.Mint" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#5EEAD4</item>
+        <item name="android:colorBackground">#0C1614</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#18211F</item>
+        <item name="android:statusBarColor">#0C1614</item>
+        <item name="android:navigationBarColor">#0C1614</item>
+    </style>
+    <style name="Theme.LiftLog.Crimson" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF6B6B</item>
+        <item name="android:colorBackground">#140E0E</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#1F1A1A</item>
+        <item name="android:statusBarColor">#140E0E</item>
+        <item name="android:navigationBarColor">#140E0E</item>
+    </style>
+    <style name="Theme.LiftLog.Mono" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#EDEDED</item>
+        <item name="android:colorBackground">#101010</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#1C1C1B</item>
+        <item name="android:statusBarColor">#101010</item>
+        <item name="android:navigationBarColor">#101010</item>
+    </style>
+    <style name="Theme.LiftLog.Paper" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#1F5C4A</item>
+        <item name="android:colorBackground">#F6F4EF</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#E9E8E3</item>
+        <item name="android:statusBarColor">#F6F4EF</item>
+        <item name="android:navigationBarColor">#F6F4EF</item>
+    </style>
+    <style name="Theme.LiftLog.Sky" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#2347B5</item>
+        <item name="android:colorBackground">#F3F6FB</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#E6EAEE</item>
+        <item name="android:statusBarColor">#F3F6FB</item>
+        <item name="android:navigationBarColor">#F3F6FB</item>
+    </style>
+    <style name="Theme.LiftLog.Sand" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#8A3B12</item>
+        <item name="android:colorBackground">#F7F0E4</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#EAE4D8</item>
+        <item name="android:statusBarColor">#F7F0E4</item>
+        <item name="android:navigationBarColor">#F7F0E4</item>
+    </style>
+    <style name="Theme.LiftLog.Blush" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#9B1C48</item>
+        <item name="android:colorBackground">#FBF1F3</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:colorBackgroundFloating">#EEE5E7</item>
+        <item name="android:statusBarColor">#FBF1F3</item>
+        <item name="android:navigationBarColor">#FBF1F3</item>
     </style>
 </resources>

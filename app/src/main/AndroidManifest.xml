@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application  android:allowBackup="false"
-        android:label="LiftLog" android:icon="@drawable/ic_launcher"
+        android:label="LiftLog" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true" android:theme="@style/Theme.LiftLog">
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -9,9 +9,24 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <receiver android:name=".widget.WorkoutWidget" android:exported="false" android:label="LiftLog • Active workout">
+        <receiver android:name=".widget.WorkoutWidget" android:exported="false" android:label="LiftLog • Log workout">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/workout_widget_info"/>
         </receiver>
+        <receiver android:name=".widget.PunctualityWidget" android:exported="false" android:label="LiftLog • Punctuality">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/punctuality_widget_info"/>
+        </receiver>
+        <receiver android:name=".widget.GraphWidget" android:exported="false" android:label="LiftLog • Graph">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/graph_widget_info"/>
+        </receiver>
+        <receiver android:name=".widget.WeightWidget" android:exported="false" android:label="LiftLog • Body weight">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/weight_widget_info"/>
+        </receiver>
+        <activity android:name=".widget.GraphConfigActivity" android:exported="true" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@style/Theme.LiftLog">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+        </activity>
     </application>
 </manifest>
