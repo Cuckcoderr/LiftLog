@@ -71,7 +71,7 @@ internal fun MainActivity.workoutScreen() {
                     { step ->
                         followers = journal.followers(set.id)
                         val kg = journal.row(set.id)?.kg ?: set.kg
-                        store((kg+step*mode.step/mode.factor).coerceIn(0.0,MAX_KG))
+                        store((kg+step*journal.weightStep(mode)/mode.factor).coerceIn(0.0,MAX_KG))
                     },
                     { text ->
                         val kg = parseNumber(text)?.let { it/mode.factor }?.takeIf { it in 0.0..MAX_KG }

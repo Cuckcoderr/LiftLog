@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.liftlog.app.*
 
@@ -16,7 +17,7 @@ class GraphConfigActivity : Activity() {
     private var widget = AppWidgetManager.INVALID_APPWIDGET_ID
     private val specs = mutableListOf<GraphSpec>()
     private var selected = 0
-    private var scroll: ScrollView? = null
+    private lateinit var body: LinearLayout
 
     override fun onCreate(state: Bundle?) {
         Palette.load(this)
@@ -29,6 +30,7 @@ class GraphConfigActivity : Activity() {
         val saved = state?.getStringArray("specs")?.mapNotNull { GraphSpec.decode(it) }
         specs.addAll(saved ?: GraphWidget.load(this,widget).ifEmpty { listOf(GraphSpec(Kind.BODY)) })
         selected = (state?.getInt("selected") ?: GraphWidget.page(this,widget)).coerceIn(0,specs.lastIndex)
+        build()
         draw()
     }
     override fun onSaveInstanceState(out: Bundle) {
@@ -48,16 +50,19 @@ class GraphConfigActivity : Activity() {
         }.show()
     }
 
-    private fun draw() {
-        val y = scroll?.scrollY ?: 0
-        val journal = Journal.get(this)
+    /** The window is built once; changes replace only its content, so it neither flickers nor jumps. */
+    private fun build() {
         val root = column().apply { setBackgroundColor(Palette.ground) }
         root.fitSystemBars()
-        val view = ScrollView(this).also { scroll = it }
-        val body = column().apply { setPadding(dp(16),dp(12),dp(16),dp(24)) }
-        view.addView(body); root.addView(view)
+        body = column().apply { setPadding(dp(16),dp(12),dp(16),dp(24)) }
+        root.addView(ScrollView(this).apply { addView(body) })
         setContentView(root)
         systemBarIcons(window)
+    }
+
+    private fun draw() {
+        val journal = Journal.get(this)
+        body.removeAllViews()
         body.text("Graph widget",26,Palette.ink,true)
         body.text("The widget shows one graph at a time. Its arrows move through this list.",14,Palette.muted)
         specs.forEachIndexed { i,spec ->
@@ -89,6 +94,5 @@ class GraphConfigActivity : Activity() {
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widget))
             finish()
         }
-        if(y>0) view.post { view.scrollTo(0,y) }
     }
 }

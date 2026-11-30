@@ -70,6 +70,22 @@ internal fun MainActivity.settingsScreen() {
     val units = body.row()
     UnitMode.entries.forEach { u -> units.button(u.label,if(journal.unit==u) Style.PRIMARY else Style.SOFT) { journal.unit = u; changed() }.fill() }
     cue("Your saved weights convert when you switch units.")
+    section("Weight step")
+    cue("How much − and + change a weight while logging, in the app and the widget.")
+    val steps = body.card()
+    UnitMode.entries.forEachIndexed { i,u ->
+        val line = steps.row(if(i==0) 0 else 8)
+        line.text(u.label+" step").fill()
+        // The buttons here adjust the step itself in quarters of a kilogram or halves of a pound.
+        val fine = if(u==UnitMode.KG) 0.25 else 0.5
+        line.stepper(u.label+" weight step",DECIMAL,{ formatValue(journal.weightStep(u)) },{ direction ->
+            journal.setWeightStep(u,(journal.weightStep(u)+direction*fine).coerceIn(WEIGHT_STEPS))
+        },{ text ->
+            val step = parseNumber(text)?.takeIf { it in WEIGHT_STEPS }
+            if(step!=null) journal.setWeightStep(u,step)
+            step!=null
+        }).widen()
+    }
     section("Prefilled values")
     cue("Used when you add an exercise. You can always change them in a routine or while logging.")
     val c = body.card()

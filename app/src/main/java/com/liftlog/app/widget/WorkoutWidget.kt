@@ -36,11 +36,8 @@ class WorkoutWidget : AppWidgetProvider() {
             val set = parts[1].toLongOrNull() ?: return
             val move = journal.row(set)?.move
             journal.widgetAction(session,set,parts[2])
-            // Once an exercise is fully logged, move on to the next one with work left.
-            if(parts[2]=="log" && move!=null) {
-                val rows = journal.rows(session)
-                if(rows.none { it.move==move && !it.done }) rows.firstOrNull { !it.done }?.let { state.edit().putLong("move",it.move).apply() }
-            }
+            // Stay on this exercise, even once complete, so its logged sets remain in view.
+            if(parts[2]=="log" && move!=null) state.edit().putLong("move",move).apply()
         } else {
             val action = parts.getOrNull(0) ?: return
             val first = parts.getOrNull(1)?.toLongOrNull() ?: return
@@ -115,6 +112,7 @@ class WorkoutWidget : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_controls,View.GONE)
             views.setViewVisibility(R.id.widget_footer,View.GONE)
             views.setViewVisibility(R.id.widget_spacer,View.GONE)
+            views.setViewVisibility(R.id.widget_logged,View.GONE)
             views.setViewVisibility(R.id.widget_primary_box,View.VISIBLE)
             OPTION_BOXES.forEach { (box,back) -> views.setViewVisibility(box,View.GONE); views.tint(back,Palette.raised) }
             views.setTextViewText(R.id.widget_position,"")
@@ -158,6 +156,12 @@ class WorkoutWidget : AppWidgetProvider() {
             if(sets.any { it.done }) button(R.id.widget_undo,"Undo",send(c,"do/undo/${workout.id}/$move"))
             views.setTextViewText(R.id.widget_exercise,sets.first().name)
             val set = sets.firstOrNull { !it.done }
+            // Shown even while empty, so the buttons do not move when the first set is logged.
+            views.setViewVisibility(R.id.widget_logged,View.VISIBLE)
+            val logged = sets.filter { it.done }
+            views.setTextColor(R.id.widget_logged,if(logged.isEmpty()) Palette.muted else Palette.good)
+            views.setTextViewText(R.id.widget_logged,if(logged.isEmpty()) "Logged sets appear here"
+                else loggedList(logged,journal.unit,lines(c,set==null)))
             if(set==null) {
                 views.setTextViewText(R.id.widget_previous,"All ${plural(sets.size,"set")} logged")
                 if(rows.any { !it.done }) primary("Next exercise ›",send(c,"do/next/${workout.id}"))
@@ -173,6 +177,31 @@ class WorkoutWidget : AppWidgetProvider() {
                 .forEach { (view,action) -> button(view,null,send(c,"set/${workout.id}/${set.id}/$action")) }
             primary("✓ Log set",send(c,"set/${workout.id}/${set.id}/log"))
             return views
+        }
+
+        /** How many lines of logged sets the smallest placed widget can show. */
+        private fun lines(c: Context, complete: Boolean): Int {
+            val manager = AppWidgetManager.getInstance(c)
+            val height = Widgets.ids(c,WorkoutWidget::class.java)
+                .map { manager.getAppWidgetOptions(it).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) }
+                .filter { it>0 }.minOrNull() ?: 250
+            // The header, names and padding take about 105dp; a complete exercise also frees the controls.
+            val share = if(complete) 0.46f else 0.35f
+            return ((height-105)*share/18).toInt().coerceIn(1,6)
+        }
+        /**
+         * One logged set per line, or two when they do not fit. If even that is too many, the
+         * latest sets are kept and the earlier ones counted.
+         */
+        internal fun loggedList(sets: List<SetRow>, unit: UnitMode, lines: Int): String {
+            fun entry(set: SetRow) = "✓ ${set.number}:  ${unit.display(set.kg)} ${unit.label} × ${set.reps}"
+            if(sets.size<=lines) return sets.joinToString("\n",transform = ::entry)
+            val pairs = sets.chunked(2).map { it.joinToString("      ",transform = ::entry) }
+            if(pairs.size<=lines) return pairs.joinToString("\n")
+            if(lines==1) return entry(sets.last())+"   (+${sets.size-1})"
+            val shown = pairs.takeLast(lines-1)
+            val hidden = sets.size-sets.chunked(2).takeLast(lines-1).sumOf { it.size }
+            return (listOf("+$hidden earlier")+shown).joinToString("\n")
         }
 
         /** With no workout running: today's routines, or what a rest day can make up. */

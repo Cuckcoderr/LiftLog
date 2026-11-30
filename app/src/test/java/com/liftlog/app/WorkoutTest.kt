@@ -263,7 +263,8 @@ class WorkoutTest {
     private fun shown(): Map<String,String> {
         val view=WorkoutWidget.build(app).apply(app,FrameLayout(app))
         return listOf("exercise" to R.id.widget_exercise,"detail" to R.id.widget_previous,"primary" to R.id.widget_complete,
-            "position" to R.id.widget_position,"option" to R.id.widget_option1,"remove" to R.id.widget_remove).associate { (name,id) ->
+            "position" to R.id.widget_position,"option" to R.id.widget_option1,"remove" to R.id.widget_remove,
+            "logged" to R.id.widget_logged).associate { (name,id) ->
             val text=view.findViewById<TextView>(id)
             name to if(text.visibility==View.VISIBLE) text.text.toString() else ""
         }
@@ -280,8 +281,13 @@ class WorkoutTest {
         tap("do/next/$id")
         assertEquals("2/2",shown()["position"])
         tap("do/prev/$id")
-        // Logging the only set of the first exercise moves on to the next.
+        // Logging the only set stays on the exercise and lists what was logged.
+        assertEquals("Logged sets appear here",shown()["logged"])
         tap("set/$id/${journal.rows(id).first().id}/log")
+        assertEquals("1/2",shown()["position"])
+        assertEquals("✓ 1:  0 kg × 10",shown()["logged"])
+        assertEquals("Next exercise ›",shown()["primary"])
+        tap("do/next/$id")
         assertEquals("2/2",shown()["position"])
         assertEquals("Set 1 of 2",shown()["detail"])
         tap("do/remove/$id/$b")
@@ -402,5 +408,62 @@ class WorkoutTest {
         press("step/1")
         assertEquals(172.1,WeightWidget.value(app,journal)*UnitMode.LB.factor,0.000001)
     }
-}
 
+    @Test fun tickingAGraphOptionRefreshesTheScreenInPlace() {
+        journal.logBodyWeight(80.0)
+        val open=Intent(app,MainActivity::class.java).setAction(MainActivity.OPEN_GRAPH)
+            .putExtra(MainActivity.SPEC,GraphSpec(Kind.BODY).encode())
+        val activity=org.robolectric.Robolectric.buildActivity(MainActivity::class.java,open).setup().get()
+        fun all(view: View): List<View> = listOf(view) +
+            if(view is android.view.ViewGroup) (0 until view.childCount).flatMap { all(view.getChildAt(it)) } else emptyList()
+        fun content() = all(activity.findViewById(android.R.id.content))
+        fun scroll() = content().filterIsInstance<android.widget.ScrollView>().single()
+        fun box() = content().filterIsInstance<android.widget.CheckBox>().first { it.text=="Best fit curve" }
+        val before=scroll()
+        box().performClick()
+        assertTrue(box().isChecked)
+        // The same window stays up, so nothing flashes or scrolls back to the top.
+        assertSame(before,scroll())
+        box().performClick()
+        assertFalse(box().isChecked)
+        assertSame(before,scroll())
+    }
+
+    @Test fun loggedSetsStayReadableWhenThereAreMany() {
+        val sets=(1..7).map { SetRow(it.toLong(),1,"Squat",it,60.0,8,true,null,null) }
+        fun list(count: Int, lines: Int) = WorkoutWidget.loggedList(sets.take(count),UnitMode.KG,lines).split("\n")
+        assertEquals(3,list(3,3).size)
+        assertEquals(2,list(4,3).size)
+        val crowded=list(7,3)
+        // The last two lines hold sets 5 to 7.
+        assertEquals("+4 earlier",crowded.first())
+        assertTrue(crowded.last().startsWith("✓ 7:"))
+    }
+
+    @Test fun eachUnitKeepsItsOwnWeightStep() {
+        assertEquals(2.5,journal.weightStep(UnitMode.KG),0.0)
+        assertEquals(5.0,journal.weightStep(UnitMode.LB),0.0)
+        journal.setWeightStep(UnitMode.KG,1.25)
+        journal.setWeightStep(UnitMode.LB,2.5)
+        val id=journal.start("Freestyle",moves(1))
+        val set=journal.rows(id).first().id
+        journal.widgetAction(id,set,"heavier")
+        assertEquals(1.25,journal.row(set)!!.kg,0.000001)
+        journal.unit=UnitMode.LB
+        journal.widgetAction(id,set,"heavier")
+        assertEquals(1.25+2.5/UnitMode.LB.factor,journal.row(set)!!.kg,0.000001)
+    }
+
+    @Test fun changingTheUnitRefreshesSettingsInPlace() {
+        val activity=org.robolectric.Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        fun all(view: View): List<View> = listOf(view) +
+            if(view is android.view.ViewGroup) (0 until view.childCount).flatMap { all(view.getChildAt(it)) } else emptyList()
+        fun content() = all(activity.findViewById(android.R.id.content))
+        fun press(title: String) = content().filterIsInstance<android.widget.Button>().first { it.text.toString()==title }.performClick()
+        press("Settings")
+        val before=content().filterIsInstance<android.widget.ScrollView>().single()
+        press("lb")
+        assertEquals(UnitMode.LB,journal.unit)
+        assertSame(before,content().filterIsInstance<android.widget.ScrollView>().single())
+    }
+}

@@ -62,7 +62,7 @@ On a rest day, the Train screen and the logging widget offer routines you missed
 
 Start one of today's routines, any saved routine, or **Start empty workout**.
 
-- Every set has its own weight, reps and tick. Use − and +, or type the value.
+- Every set has its own weight, reps and tick. Use − and +, or type the value. The amount − and + change a weight by is set in **Settings**.
 - A new weight carries down to the unticked sets below that had the same weight.
 - Ticking a set locks it. Long press a locked set to edit it again.
 - Add or remove sets with the **Sets** control.
@@ -125,7 +125,7 @@ Add widgets from **Settings**, or touch and hold the home screen and choose **Wi
 
 | Widget | What it does |
 |---|---|
-| **Log workout** | Starts today's routines, or a make-up on rest days. Shows one exercise at a time with ‹ › to move between them. Adjusts weight and reps, logs and undoes sets, removes exercises and finishes. Remove and Finish need a second tap. **+ Add** opens the exercise list in the app. |
+| **Log workout** | Starts today's routines, or a make-up on rest days. Shows one exercise at a time with ‹ › to move between them. Adjusts weight and reps, logs and undoes sets, lists the sets logged for the exercise on show, removes exercises and finishes. Remove and Finish need a second tap. **+ Add** opens the exercise list in the app. |
 | **Punctuality** | The circles for the current pass through the cycle. |
 | **Graph** | A stack of graphs, each with its own duration and tick boxes. The arrows move between them. **Edit** changes, adds, reorders and removes graphs. Tap a graph to open it in the app. |
 | **Body weight** | Starts from your last reading. Adjust by 1 or 0.1, log it, and undo if needed. Tap the number to type it in the app. |
@@ -140,6 +140,7 @@ On a graph screen in the app, **Add this graph to a widget** adds it to an exist
 
 - 13 two-colour themes, dark and light
 - kg or lb; saved weights are converted when you switch
+- the weight step for each unit (2.5 kg and 5 lb by default)
 - the prefilled number of sets and reps
 - buttons to add widgets
 
@@ -176,6 +177,8 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The tes
 `lintDebug` currently fails on one known error, `UnspecifiedRegisterReceiverFlag` in `MainActivity.kt`, reported for the receiver registration used below Android 13.
 
 ## Test data
+
+**An APK you build does not come with test data.** A fresh install starts with the exercise library only: no routines, cycles, workouts or body weights. The generator is test code, which is not packaged into the APK, and data reaches a device only when you run the script below.
 
 A PowerShell script fills a device with about a month of made-up history ending today, for trying every feature:
 

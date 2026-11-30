@@ -33,10 +33,12 @@ data class Total(val sets: Int, val volume: Double)
 const val MAX_SETS = 20
 const val MAX_REPS = 999
 const val MAX_KG = 2000.0
+/** The range of the amount − and + change a weight by, in the displayed unit. */
+val WEIGHT_STEPS = 0.05..100.0
 /** How many days back a missed workout can still be made up. */
 const val MAKE_UP_DAYS = 14L
 
-enum class UnitMode(val label: String, val factor: Double, val step: Double) {
+enum class UnitMode(val label: String, val factor: Double, val defaultStep: Double) {
     KG("kg", 1.0, 2.5), LB("lb", 2.20462262185, 5.0);
     fun display(kg: Double) = String.format(Locale.US, "%.2f", kg * factor).trimEnd('0').trimEnd('.')
     /** Volume totals are large, so they are shown as grouped whole numbers. */
@@ -325,7 +327,7 @@ class Journal private constructor(private val context: Context) : SQLiteOpenHelp
     fun widgetAction(session: Long, set: Long, action: String) = transaction {
         if(active()?.id != session) return@transaction
         val row=rows(session).firstOrNull { it.id==set && !it.done } ?: return@transaction
-        val step=unit.step/unit.factor
+        val step=weightStep(unit)/unit.factor
         when(action) {
             "heavier" -> setWeight(set,(row.kg+step).coerceAtMost(MAX_KG),followers(set))
             "lighter" -> setWeight(set,(row.kg-step).coerceAtLeast(0.0),followers(set))
@@ -390,6 +392,13 @@ class Journal private constructor(private val context: Context) : SQLiteOpenHelp
     var unit: UnitMode
         get() = UnitMode.valueOf(settings.getString("unit","KG") ?: "KG")
         set(value) { settings.edit().putString("unit",value.name).apply() }
+    /** How much − and + change a weight while logging, in [unit]; each unit keeps its own. */
+    fun weightStep(unit: UnitMode = this.unit): Double =
+        settings.getString("step_"+unit.name,null)?.toDoubleOrNull()?.takeIf { it in WEIGHT_STEPS } ?: unit.defaultStep
+    fun setWeightStep(unit: UnitMode, step: Double) {
+        require(step in WEIGHT_STEPS)
+        settings.edit().putString("step_"+unit.name,step.toString()).apply()
+    }
     var defaultSets: Int
         get() = settings.getInt("sets",3)
         set(value) { settings.edit().putInt("sets",value.coerceIn(1,MAX_SETS)).apply() }

@@ -34,6 +34,8 @@
       <TextView android:id="@+id/widget_option3" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
           android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
     </FrameLayout>
+    <TextView android:id="@+id/widget_logged" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.5"
+        android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:maxLines="6" android:visibility="gone"/>
     <LinearLayout android:id="@+id/widget_controls" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="0dp" android:orientation="horizontal" android:gravity="center_vertical">
       <TextView android:id="@+id/weight_minus" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Decrease weight" android:text="−"/>
       <TextView android:id="@+id/widget_weight" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>

@@ -35,6 +35,8 @@ class MainActivity : Activity() {
     internal var screen = "Train"
     internal lateinit var body: LinearLayout
     private var scroll: ScrollView? = null
+    /** The screen the window was last built for. */
+    private var shown: String? = null
     internal var routineId: Long? = null
     internal var draftName = ""
     internal val draft = mutableListOf<DraftItem>()
@@ -110,9 +112,18 @@ class MainActivity : Activity() {
 
     internal fun go(target: String) { screen = target; draw() }
     internal fun changed() { Widgets.refresh(this); draw(true) }
+    /** Shows the current screen. [keep] refreshes the one already on show without moving it. */
     internal fun draw(keep: Boolean = false) {
-        val y = if(keep) scroll?.scrollY ?: 0 else 0
         hideKeyboard(window.decorView)
+        if(keep && screen==shown) {
+            // Only the content is replaced: swapping the whole window flickers and loses the scroll position.
+            (scroll?.parent as? View)?.requestFocus()
+            body.removeAllViews()
+            fill()
+            // A screen with nothing left to show switches to another, which needs its own bottom bar.
+            if(screen!=shown) draw()
+            return
+        }
         val root = column().apply { setBackgroundColor(Palette.ground); isFocusableInTouchMode = true }
         root.fitSystemBars()
         setContentView(root)
@@ -125,6 +136,19 @@ class MainActivity : Activity() {
         // The exercise list scrolls by itself; every other screen scrolls as a page.
         if(screen=="Library") { scroll = null; root.addView(body, LinearLayout.LayoutParams(-1,0,1f)) }
         else scroll = ScrollView(this).also { it.addView(body); root.addView(it, LinearLayout.LayoutParams(-1,0,1f)) }
+        fill()
+        shown = screen
+        val nav = root.row().apply { setPadding(dp(8),dp(4),dp(2),dp(4)) }
+        val current = when(screen) { "Detail" -> "History"; "Graph","Body" -> "Progress"; "Workout","Routine","Cycle" -> "Train"; else -> screen }
+        listOf("Train","Progress","History","Library").forEach { tab ->
+            nav.button(tab,if(tab==current) Style.SOFT else Style.QUIET) { go(tab) }.apply {
+                if(tab!=current) setTextColor(Palette.muted)
+                textSize = 13f; setPadding(0,0,0,0)
+            }.fill()
+        }
+    }
+    /** Adds the current screen's content. */
+    private fun fill() {
         when(screen) {
             "Workout" -> workoutScreen()
             "History" -> historyScreen()
@@ -138,15 +162,6 @@ class MainActivity : Activity() {
             "Library" -> libraryScreen()
             else -> trainScreen()
         }
-        val nav = root.row().apply { setPadding(dp(8),dp(4),dp(2),dp(4)) }
-        val current = when(screen) { "Detail" -> "History"; "Graph","Body" -> "Progress"; "Workout","Routine","Cycle" -> "Train"; else -> screen }
-        listOf("Train","Progress","History","Library").forEach { tab ->
-            nav.button(tab,if(tab==current) Style.SOFT else Style.QUIET) { go(tab) }.apply {
-                if(tab!=current) setTextColor(Palette.muted)
-                textSize = 13f; setPadding(0,0,0,0)
-            }.fill()
-        }
-        if(y>0) scroll?.let { view -> view.post { view.scrollTo(0,y) } }
     }
 
     internal fun heading(value: String) { body.text(value,28,Palette.ink,true).setPadding(0,dp(4),0,dp(6)) }
