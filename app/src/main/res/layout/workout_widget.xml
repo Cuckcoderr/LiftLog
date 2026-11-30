@@ -1,20 +1,40 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="16dp" android:background="@drawable/widget_background">
-    <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="LIFTLOG  /  LIVE SESSION" android:textSize="11sp" android:textStyle="bold" android:textColor="#C8F36B" android:paddingBottom="6dp"/>
-    <TextView android:id="@+id/widget_exercise" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Your next set, right here." android:textSize="18sp" android:textStyle="bold" android:textColor="#F3F6ED" android:maxLines="2"/>
-    <TextView android:id="@+id/widget_previous" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Start a workout in LiftLog" android:textSize="12sp" android:textColor="#A8B3A1" android:paddingTop="4dp"/>
-    <LinearLayout android:id="@+id/widget_controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp">
-        <Button android:id="@+id/weight_minus" android:layout_width="40dp" android:layout_height="48dp" android:text="−" android:textSize="20sp" android:padding="0dp" android:contentDescription="Decrease load"/>
-        <TextView android:id="@+id/widget_weight" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="0 kg" android:textColor="#FFFFFF"/>
-        <Button android:id="@+id/weight_plus" android:layout_width="40dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:padding="0dp" android:contentDescription="Increase load"/>
-        <Button android:id="@+id/reps_minus" android:layout_width="40dp" android:layout_height="48dp" android:text="−" android:textSize="20sp" android:padding="0dp" android:contentDescription="Decrease reps"/>
-        <TextView android:id="@+id/widget_reps" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="8 reps" android:textColor="#FFFFFF"/>
-        <Button android:id="@+id/reps_plus" android:layout_width="40dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:padding="0dp" android:contentDescription="Increase reps"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/widget_back" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:src="@drawable/widget_background" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="0dp" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="LiftLog"/>
+      <TextView android:id="@+id/widget_prev" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Previous exercise" android:text="‹"/>
+      <TextView android:id="@+id/widget_position" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp"/>
+      <TextView android:id="@+id/widget_next" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Next exercise" android:text="›"/>
     </LinearLayout>
-    <Button android:id="@+id/widget_complete" android:layout_width="match_parent" android:layout_height="48dp"
-        android:layout_marginTop="6dp" android:background="@drawable/widget_button" android:text="Open LiftLog" android:textAllCaps="false" android:textColor="#17200D" android:textStyle="bold"/>
-</LinearLayout>
+    <TextView android:id="@+id/widget_exercise" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="17sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="LiftLog"/>
+    <TextView android:id="@+id/widget_previous" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12sp" android:maxLines="2" android:ellipsize="end"/>
+    <TextView android:id="@+id/widget_option1" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+    <TextView android:id="@+id/widget_option2" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+    <TextView android:id="@+id/widget_option3" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/widget_controls" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="0dp" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:id="@+id/weight_minus" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Decrease weight" android:text="−"/>
+      <TextView android:id="@+id/widget_weight" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+      <TextView android:id="@+id/weight_plus" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Increase weight" android:text="+"/>
+      <TextView android:id="@+id/reps_minus" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Decrease reps" android:text="−"/>
+      <TextView android:id="@+id/widget_reps" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+      <TextView android:id="@+id/reps_plus" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:textSize="22sp" android:maxLines="1" android:ellipsize="end" android:contentDescription="Increase reps" android:text="+"/>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp">
+      <ImageView android:id="@+id/widget_primary_back" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:src="@drawable/widget_button" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+      <TextView android:id="@+id/widget_complete" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:gravity="center" android:textSize="14sp" android:textStyle="bold" android:text="Open LiftLog"/>
+    </FrameLayout>
+    <LinearLayout android:id="@+id/widget_footer" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:id="@+id/widget_undo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
+      <TextView android:id="@+id/widget_add" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
+      <TextView android:id="@+id/widget_remove" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
+      <TextView android:id="@+id/widget_finish" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

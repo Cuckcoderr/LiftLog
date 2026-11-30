@@ -1,1 +1,6 @@
-<resources><string name="app_name">LiftLog</string><string name="widget_description">Adjust weight and reps, then log a set without opening LiftLog.</string></resources>
+<resources>
+    <string name="widget_description">Log your workout one exercise at a time.</string>
+    <string name="punctuality_description">See which cycle days you completed.</string>
+    <string name="graph_description">Any LiftLog graph with your chosen duration.</string>
+    <string name="widget_picture_description">LiftLog chart</string>
+</resources>

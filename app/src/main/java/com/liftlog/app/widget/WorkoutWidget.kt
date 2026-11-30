@@ -3,60 +3,201 @@ package com.liftlog.app.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import com.liftlog.app.*
+import com.liftlog.app.widget.Widgets.tint
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
+/**
+ * Logs today's workout from the home screen: one exercise at a time, with arrows to move between
+ * them. The class name is kept so widgets placed by earlier versions keep working.
+ */
 class WorkoutWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, manager: AppWidgetManager, ids: IntArray) = refresh(c)
     override fun onReceive(c: Context, intent: Intent) {
         super.onReceive(c,intent)
         if(intent.action != ACTION) return
-        val parts=intent.data?.pathSegments ?: return
-        if(parts.size != 3) return
-        Journal.get(c).widgetAction(parts[0].toLongOrNull() ?: return,parts[1].toLongOrNull() ?: return,parts[2])
-        refresh(c)
+        val data = intent.data ?: return
+        val parts = data.pathSegments
+        Palette.load(c)
+        val journal = Journal.get(c)
+        val state = state(c)
+        val armed = state.getString("armed",null)
+        state.edit().remove("armed").apply()
+        var everything = false
+        if(data.host=="set") {
+            if(parts.size != 3) return
+            val session = parts[0].toLongOrNull() ?: return
+            val set = parts[1].toLongOrNull() ?: return
+            val move = journal.row(set)?.move
+            journal.widgetAction(session,set,parts[2])
+            // Once an exercise is fully logged, move on to the next one with work left.
+            if(parts[2]=="log" && move!=null) {
+                val rows = journal.rows(session)
+                if(rows.none { it.move==move && !it.done }) rows.firstOrNull { !it.done }?.let { state.edit().putLong("move",it.move).apply() }
+            }
+        } else {
+            val action = parts.getOrNull(0) ?: return
+            val first = parts.getOrNull(1)?.toLongOrNull() ?: return
+            val second = parts.getOrNull(2)?.toLongOrNull() ?: 0
+            if(action=="start") {
+                state.edit().remove("move").apply()
+                if(journal.routines().any { it.id==first }) journal.startRoutine(first, second.takeIf { it>0 })
+                everything = true
+            } else {
+                // Buttons drawn for a workout that has since ended do nothing.
+                if(journal.active()?.id!=first) { refresh(c); return }
+                val rows = journal.rows(first)
+                val moves = rows.map { it.move }.distinct()
+                when(action) {
+                    "prev","next" -> if(moves.isNotEmpty()) {
+                        val index = moves.indexOf(current(c,rows)) + if(action=="next") 1 else -1
+                        state.edit().putLong("move",moves[Math.floorMod(index,moves.size)]).apply()
+                    }
+                    "undo" -> rows.lastOrNull { it.move==second && it.done }?.let { journal.setDone(it.id,false) }
+                    // Removing and finishing need a second tap.
+                    "remove" -> if(armed=="remove:$first:$second") journal.removeMove(first,second)
+                        else state.edit().putString("armed","remove:$first:$second").apply()
+                    "finish" -> if(rows.any { it.done }) {
+                        if(armed=="finish:$first") { journal.finish(first); everything = true }
+                        else state.edit().putString("armed","finish:$first").apply()
+                    }
+                }
+            }
+        }
+        if(everything) Widgets.refresh(c) else refresh(c)
         c.sendBroadcast(Intent(CHANGED).setPackage(c.packageName))
     }
+
     companion object {
         const val CHANGED="com.liftlog.app.WORKOUT_CHANGED"
         private const val ACTION="com.liftlog.app.LOG_SET"
+        private val BUTTONS = listOf(R.id.widget_prev,R.id.widget_next,R.id.weight_minus,R.id.weight_plus,R.id.reps_minus,
+            R.id.reps_plus,R.id.widget_option1,R.id.widget_option2,R.id.widget_option3,R.id.widget_undo,R.id.widget_add,
+            R.id.widget_remove,R.id.widget_finish)
+        private val OPTIONS = listOf(R.id.widget_option1,R.id.widget_option2,R.id.widget_option3)
+
+        private fun state(c: Context) = c.getSharedPreferences("workout_widget",0)
+        /** The exercise on show: the chosen one, else the first with a set left to log. */
+        fun current(c: Context, rows: List<SetRow>): Long? {
+            val saved = state(c).getLong("move",-1)
+            return rows.firstOrNull { it.move==saved }?.move ?: (rows.firstOrNull { !it.done } ?: rows.firstOrNull())?.move
+        }
+
+        private fun send(c: Context, path: String): PendingIntent = PendingIntent.getBroadcast(c,0,
+            Intent(c,WorkoutWidget::class.java).setAction(ACTION).setData(Uri.parse("liftlog://$path")),PendingIntent.FLAG_IMMUTABLE)
+
         fun refresh(c: Context) {
-            val manager=AppWidgetManager.getInstance(c)
-            val ids=manager.getAppWidgetIds(ComponentName(c,WorkoutWidget::class.java))
+            val ids = Widgets.ids(c,WorkoutWidget::class.java)
             if(ids.isEmpty()) return
-            val db=Journal.get(c)
-            val workout=db.active()
-            val row=workout?.let { db.next(it.id) }
-            val views=RemoteViews(c.packageName,R.layout.workout_widget)
-            val open=PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java).setAction("workout")
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
+            AppWidgetManager.getInstance(c).updateAppWidget(ids,build(c))
+        }
+
+        internal fun build(c: Context): RemoteViews {
+            Palette.load(c)
+            val journal = Journal.get(c)
+            val views = RemoteViews(c.packageName,R.layout.workout_widget)
+            views.tint(R.id.widget_back,Palette.ground)
+            views.tint(R.id.widget_primary_back,Palette.accent)
+            views.setTextColor(R.id.widget_complete,Palette.ground)
+            views.setTextColor(R.id.widget_title,Palette.accent)
+            listOf(R.id.widget_exercise,R.id.widget_weight,R.id.widget_reps).forEach { views.setTextColor(it,Palette.ink) }
+            listOf(R.id.widget_previous,R.id.widget_position).forEach { views.setTextColor(it,Palette.muted) }
+            BUTTONS.forEach { views.setTextColor(it,Palette.accent); views.setViewVisibility(it,View.GONE) }
+            views.setViewVisibility(R.id.widget_controls,View.GONE)
+            views.setViewVisibility(R.id.widget_footer,View.GONE)
+            views.setTextViewText(R.id.widget_position,"")
+            fun button(view: Int, title: String?, action: PendingIntent) {
+                views.setViewVisibility(view,View.VISIBLE)
+                if(title!=null) views.setTextViewText(view,title)
+                views.setOnClickPendingIntent(view,action)
+            }
+            fun primary(title: String, action: PendingIntent) {
+                views.setTextViewText(R.id.widget_complete,title)
+                views.setOnClickPendingIntent(R.id.widget_complete,action)
+            }
+            val open = Widgets.open(c,MainActivity.OPEN_WORKOUT)
             views.setOnClickPendingIntent(R.id.widget_title,open)
             views.setOnClickPendingIntent(R.id.widget_exercise,open)
-            views.setViewVisibility(R.id.widget_controls,if(row==null) View.GONE else View.VISIBLE)
-            if(row!=null && workout!=null) {
-                views.setTextViewText(R.id.widget_title,workout.name + "  /  SET " + row.number)
-                views.setTextViewText(R.id.widget_exercise,row.name)
-                views.setTextViewText(R.id.widget_previous,row.previousKg?.let { "Last time: " + db.unit.display(it) + " " + db.unit.label + " × " + row.previousReps } ?: "First time logging this set")
-                views.setTextViewText(R.id.widget_weight,db.unit.display(row.kg)+" "+db.unit.label)
-                views.setTextViewText(R.id.widget_reps,row.reps.toString()+" reps")
-                views.setTextViewText(R.id.widget_complete,"Complete set")
-                for((view,action) in listOf(R.id.weight_minus to "lighter", R.id.weight_plus to "heavier",R.id.reps_minus to "less",
-                    R.id.reps_plus to "more",R.id.widget_complete to "log")) {
-                    val tap=Intent(c,WorkoutWidget::class.java).setAction(ACTION)
-                        .setData(Uri.parse("liftlog://set/"+workout.id+"/"+row.id+"/"+action))
-                    views.setOnClickPendingIntent(view,PendingIntent.getBroadcast(c,0,tap,PendingIntent.FLAG_IMMUTABLE))
-                }
-            } else {
-                views.setTextViewText(R.id.widget_exercise,workout?.name ?: "No active workout")
-                views.setTextViewText(R.id.widget_previous,if(workout==null) "Choose a routine or start an empty workout." else "Open your workout to add exercises or finish.")
-                views.setOnClickPendingIntent(R.id.widget_complete,open)
+
+            val workout = journal.active()
+            if(workout==null) { idle(c,journal,views,::button); primary("Open LiftLog",open); return views }
+
+            val rows = journal.rows(workout.id)
+            val moves = rows.map { it.move }.distinct()
+            val move = current(c,rows)
+            val armed = state(c).getString("armed",null)
+            views.setTextViewText(R.id.widget_title,workout.name)
+            views.setViewVisibility(R.id.widget_footer,View.VISIBLE)
+            button(R.id.widget_add,"+ Add",Widgets.open(c,MainActivity.ADD_EXERCISE))
+            if(rows.any { it.done }) button(R.id.widget_finish,if(armed=="finish:${workout.id}") "Confirm" else "Finish",send(c,"do/finish/${workout.id}"))
+            if(move==null) {
+                views.setTextViewText(R.id.widget_exercise,"No exercises yet")
+                views.setTextViewText(R.id.widget_previous,"Add one to start logging.")
+                primary("Add exercise",Widgets.open(c,MainActivity.ADD_EXERCISE))
+                return views
             }
-            manager.updateAppWidget(ids,views)
+            val sets = rows.filter { it.move==move }
+            if(moves.size>1) {
+                button(R.id.widget_prev,null,send(c,"do/prev/${workout.id}"))
+                button(R.id.widget_next,null,send(c,"do/next/${workout.id}"))
+                views.setTextViewText(R.id.widget_position,"${moves.indexOf(move)+1}/${moves.size}")
+            }
+            button(R.id.widget_remove,if(armed=="remove:${workout.id}:$move") "Confirm" else "Remove",send(c,"do/remove/${workout.id}/$move"))
+            if(sets.any { it.done }) button(R.id.widget_undo,"Undo",send(c,"do/undo/${workout.id}/$move"))
+            views.setTextViewText(R.id.widget_exercise,sets.first().name)
+            val set = sets.firstOrNull { !it.done }
+            if(set==null) {
+                views.setTextViewText(R.id.widget_previous,"All ${plural(sets.size,"set")} logged")
+                if(rows.any { !it.done }) primary("Next exercise ›",send(c,"do/next/${workout.id}"))
+                else primary(if(armed=="finish:${workout.id}") "Tap again to finish" else "Finish workout",send(c,"do/finish/${workout.id}"))
+                return views
+            }
+            val last = set.previousKg?.let { "  ·  Last ${journal.unit.display(it)} × ${set.previousReps}" }.orEmpty()
+            views.setTextViewText(R.id.widget_previous,"Set ${set.number} of ${sets.size}$last")
+            views.setViewVisibility(R.id.widget_controls,View.VISIBLE)
+            views.setTextViewText(R.id.widget_weight,journal.unit.display(set.kg)+" "+journal.unit.label)
+            views.setTextViewText(R.id.widget_reps,"${set.reps} reps")
+            listOf(R.id.weight_minus to "lighter", R.id.weight_plus to "heavier", R.id.reps_minus to "less", R.id.reps_plus to "more")
+                .forEach { (view,action) -> button(view,null,send(c,"set/${workout.id}/${set.id}/$action")) }
+            primary("✓ Log set",send(c,"set/${workout.id}/${set.id}/log"))
+            return views
+        }
+
+        /** With no workout running: today's routines, or what a rest day can make up. */
+        private fun idle(c: Context, journal: Journal, views: RemoteViews, button: (Int,String?,PendingIntent) -> Unit) {
+            views.setTextViewText(R.id.widget_title,"LiftLog · today")
+            val cycle = journal.activeCycle()
+            val today = journal.todayRecord()
+            val names = journal.routines().associate { it.id to it.name }
+            val todo = today.routines.filter { it !in today.done && it in names }
+            val owed = journal.owed()
+            val options: List<Pair<String,String>>
+            val heading: String
+            val detail: String
+            when {
+                cycle==null -> { heading = "No active cycle"; detail = "Create one in LiftLog to see today's routines."; options = emptyList() }
+                today.state==DayState.NONE -> { heading = cycle.name; detail = "This cycle has not started yet."; options = emptyList() }
+                today.routines.isEmpty() -> {
+                    heading = "Rest day"
+                    detail = if(owed.isEmpty()) "Nothing to make up." else "Make up a missed workout:"
+                    val short = DateTimeFormatter.ofPattern("d MMM")
+                    options = owed.map { "Make up ${names[it.routine]} · ${LocalDate.ofEpochDay(it.date).format(short)}" to "do/start/${it.routine}/${it.date}" }
+                }
+                todo.isEmpty() -> { heading = "Done for today"; detail = "All of today's routines are logged."; options = emptyList() }
+                else -> {
+                    heading = "Today's workout"; detail = "Day ${cycle.dayIndex(today.date)+1} of ${cycle.days.size} · ${cycle.name}"
+                    options = todo.map { "Start ${names[it]}" to "do/start/$it" }
+                }
+            }
+            views.setTextViewText(R.id.widget_exercise,heading)
+            views.setTextViewText(R.id.widget_previous,detail)
+            OPTIONS.zip(options).forEach { (view,option) -> button(view,option.first,send(c,option.second)) }
         }
     }
 }

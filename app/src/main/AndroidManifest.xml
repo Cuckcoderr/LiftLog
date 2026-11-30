@@ -9,9 +9,20 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <receiver android:name=".widget.WorkoutWidget" android:exported="false" android:label="LiftLog • Active workout">
+        <receiver android:name=".widget.WorkoutWidget" android:exported="false" android:label="LiftLog • Log workout">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/workout_widget_info"/>
         </receiver>
+        <receiver android:name=".widget.PunctualityWidget" android:exported="false" android:label="LiftLog • Punctuality">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/punctuality_widget_info"/>
+        </receiver>
+        <receiver android:name=".widget.GraphWidget" android:exported="false" android:label="LiftLog • Graph">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/graph_widget_info"/>
+        </receiver>
+        <activity android:name=".widget.GraphConfigActivity" android:exported="true" android:theme="@style/Theme.LiftLog">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+        </activity>
     </application>
 </manifest>
