@@ -4,7 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Share of a one-rep max (in percent) that 1 to 30 repetitions represent. See "1 rep max logic.md". */
+/** Share of a one-rep max (in percent) that 1 to 30 repetitions represent. */
 private val PERCENT = intArrayOf(100,97,94,92,89,86,83,81,78,75,73,71,70,68,67,65,64,63,61,60,59,58,57,56,55,54,53,52,51,50)
 
 /** Estimated one-rep max of a single set, or null when the set cannot produce an estimate. */

@@ -21,7 +21,11 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/graph_widget_info"/>
         </receiver>
-        <activity android:name=".widget.GraphConfigActivity" android:exported="true" android:theme="@style/Theme.LiftLog">
+        <receiver android:name=".widget.WeightWidget" android:exported="false" android:label="LiftLog • Body weight">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/weight_widget_info"/>
+        </receiver>
+        <activity android:name=".widget.GraphConfigActivity" android:exported="true" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@style/Theme.LiftLog">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
         </activity>
     </application>

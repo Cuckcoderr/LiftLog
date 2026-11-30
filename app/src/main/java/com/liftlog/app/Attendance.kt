@@ -5,11 +5,21 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle
-import java.time.temporal.TemporalAdjusters
-import java.util.Locale
+
+/**
+ * The days of the active cycle's current pass, from its day 1 to its last day. Days still to come
+ * carry their planned routines. Before the cycle's start date this is its first pass.
+ */
+fun Journal.cyclePass(): List<DayRecord> {
+    val cycle = activeCycle() ?: return emptyList()
+    val now = today()
+    val date = maxOf(now,cycle.start)
+    val first = date-cycle.dayIndex(date)
+    return days(first,first+cycle.days.size-1).map { day ->
+        if(day.date>now) DayRecord(day.date,DayState.NONE,cycle.days[cycle.dayIndex(day.date)]) else day
+    }
+}
 
 /** Draws the attendance circles used by the Progress screen and the punctuality widget. */
 object Attendance {
@@ -48,31 +58,47 @@ object Attendance {
         }
     }
 
-    /** The first date shown by a grid of [weeks] weeks ending with the current one. */
-    fun firstDate(today: Long, weeks: Int): Long =
-        LocalDate.ofEpochDay(today).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(weeks-1L).toEpochDay()
+    /** The cell layout that gives [count] circles the largest size in the space. */
+    class Grid(val columns: Int, val rows: Int, val radius: Float)
 
-    /** A calendar grid of whole weeks (Monday first) with the date under each circle; today is underlined. */
+    fun layout(count: Int, width: Float, height: Float, density: Float): Grid {
+        var best = Grid(1,count,0f)
+        for(columns in 1..count) {
+            val rows = (count+columns-1)/columns
+            // 28dp of each row holds the day number above a circle and the date below it.
+            val radius = minOf(width/columns*0.38f, (height/rows-28f*density)/2, 22f*density)
+            if(radius>=best.radius) best = Grid(columns,rows,radius)
+        }
+        return best
+    }
+
+    /** One circle per cycle day, labelled with its day number and date; today is underlined. */
     fun grid(canvas: Canvas, width: Float, height: Float, density: Float, days: List<DayRecord>, today: Long) {
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 10f*density; color = Palette.muted }
-        val weeks = (days.size+6)/7
-        val cell = width/7
-        val header = 14f*density
-        val row = (height-header)/weeks
-        DayOfWeek.entries.forEachIndexed { i,d ->
-            canvas.drawText(d.getDisplayName(TextStyle.NARROW,Locale.getDefault()), cell*i+cell/2, 10f*density, text)
-        }
-        val radius = minOf(cell*0.32f, (row-14f*density)/2)
+        if(days.isEmpty()) return
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 10f*density }
+        val grid = layout(days.size,width,height,density)
+        val cell = width/grid.columns
+        val row = height/grid.rows
+        val radius = grid.radius.coerceAtLeast(2f*density)
         days.forEachIndexed { i,day ->
-            val cx = cell*(i%7)+cell/2
-            val top = header+row*(i/7)
-            val cy = top+radius+1f*density
-            // Dates still to come stay empty.
-            if(day.date<=today) circle(canvas,cx,cy,radius,day)
+            val cx = cell*(i%grid.columns)+cell/2
+            val top = row*(i/grid.columns)+(row-radius*2-28f*density)/2
+            val cy = top+14f*density+radius
+            if(day.date>today) upcoming(canvas,cx,cy,radius,day) else circle(canvas,cx,cy,radius,day)
             text.color = if(day.date==today) Palette.ink else Palette.muted
+            text.isUnderlineText = false
+            canvas.drawText("D${i+1}", cx, top+10f*density, text)
             text.isUnderlineText = day.date==today
-            canvas.drawText(LocalDate.ofEpochDay(day.date).dayOfMonth.toString(), cx, cy+radius+11f*density, text)
+            canvas.drawText(LocalDate.ofEpochDay(day.date).dayOfMonth.toString(), cx, cy+radius+12f*density, text)
         }
+    }
+
+    /** A day still to come: a faint ring for training, a faint disc for rest. */
+    private fun upcoming(canvas: Canvas, cx: Float, cy: Float, r: Float, day: DayRecord) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        if(day.routines.isEmpty()) paint.color = mix(Palette.ground,Palette.ink,0.12f)
+        else { paint.color = mix(Palette.ground,Palette.ink,0.3f); paint.style = Paint.Style.STROKE; paint.strokeWidth = r*0.12f }
+        canvas.drawCircle(cx,cy,r-paint.strokeWidth/2,paint)
     }
 
     fun bitmap(width: Int, height: Int, density: Float, days: List<DayRecord>, today: Long): Bitmap =

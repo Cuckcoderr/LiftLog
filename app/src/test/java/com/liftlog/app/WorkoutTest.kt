@@ -8,6 +8,8 @@ import android.net.Uri
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.liftlog.app.widget.GraphWidget
+import com.liftlog.app.widget.WeightWidget
 import com.liftlog.app.widget.WorkoutWidget
 import org.junit.After
 import org.junit.Assert.*
@@ -343,4 +345,62 @@ class WorkoutTest {
         assertEquals(DayState.PENDING,upgraded.todayRecord().state)
         assertEquals(1L,upgraded.active()!!.routine)
     }
+
+    @Test fun punctualityShowsOnlyTheCurrentPassOfTheCycle() {
+        assertTrue(journal.cyclePass().isEmpty())
+        val a=routine("A",moves(1)[0])
+        journal.saveCycle(null,"Split",now,listOf(listOf(a),emptyList(),listOf(a)))
+        complete(a)
+        assertEquals(listOf(now,now+1,now+2),journal.cyclePass().map { it.date })
+        assertEquals(listOf(DayState.DONE,DayState.NONE,DayState.NONE),journal.cyclePass().map { it.state })
+        // Days still to come carry what is planned.
+        assertEquals(listOf(listOf(a),emptyList(),listOf(a)),journal.cyclePass().map { it.routines })
+        now+=3
+        assertEquals(listOf(now,now+1,now+2),journal.cyclePass().map { it.date })
+        assertEquals(DayState.PENDING,journal.cyclePass().first().state)
+    }
+
+    @Test fun aGraphWidgetHoldsAStackAndTurnsThroughIt() {
+        val first=GraphSpec(Kind.BODY)
+        val second=GraphSpec(Kind.BODY,range=Range.ALL,fit=true)
+        // A widget saved by the earlier version holds a single graph.
+        app.getSharedPreferences("graph_widgets",0).edit().putString("7",first.encode()).apply()
+        assertEquals(listOf(first),GraphWidget.load(app,7))
+        GraphWidget.add(app,7,second)
+        GraphWidget.add(app,7,second)
+        assertEquals(listOf(first,second),GraphWidget.load(app,7))
+        assertEquals(1,GraphWidget.page(app,7))
+        fun turn(step: Int) = GraphWidget().onReceive(app,Intent(GraphWidget.TURN).setData(Uri.parse("liftlog://graph/7/$step")))
+        turn(1)
+        assertEquals(0,GraphWidget.page(app,7))
+        turn(-1)
+        assertEquals(1,GraphWidget.page(app,7))
+        val view=GraphWidget.build(app,7).apply(app,FrameLayout(app))
+        assertEquals("2/2",view.findViewById<TextView>(R.id.widget_position).text.toString())
+    }
+
+    @Test fun theWeightWidgetAdjustsLogsOnceAndUndoes() {
+        now=java.time.LocalDate.now().toEpochDay()
+        journal.logBodyWeight(80.0,System.currentTimeMillis()-86_400_000L*3)
+        fun press(path: String) = WeightWidget().onReceive(app,Intent(WeightWidget.ACTION).setData(Uri.parse("liftlog://weight/$path")))
+        press("step/-10"); press("step/1"); press("step/1")
+        assertEquals(79.2,WeightWidget.value(app,journal),0.000001)
+        assertEquals(1,journal.bodyWeights().size)
+        press("log"); press("log")
+        assertEquals(listOf(80.0,79.2),journal.bodyWeights().map { it.kg })
+        val view=WeightWidget.build(app).apply(app,FrameLayout(app))
+        assertEquals("79.2 kg",view.findViewById<TextView>(R.id.widget_weight).text.toString())
+        assertEquals(View.VISIBLE,view.findViewById<View>(R.id.widget_undo).visibility)
+        press("undo/"+journal.bodyWeights().last().id)
+        assertEquals(listOf(80.0),journal.bodyWeights().map { it.kg })
+        // A reading entered in the app replaces an unlogged adjustment.
+        press("step/10")
+        journal.logBodyWeight(78.0)
+        assertEquals(78.0,WeightWidget.value(app,journal),0.000001)
+        // In pounds the step is a tenth of a pound.
+        journal.unit=UnitMode.LB
+        press("step/1")
+        assertEquals(172.1,WeightWidget.value(app,journal)*UnitMode.LB.factor,0.000001)
+    }
 }
+

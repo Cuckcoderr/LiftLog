@@ -84,5 +84,6 @@ internal fun MainActivity.settingsScreen() {
     body.button("Add workout logging widget") { Widgets.pinLogging(this) }
     body.button("Add punctuality widget") { Widgets.pinPunctuality(this) }
     body.button("Add graph widget") { GraphWidget.pin(this,graph) }
-    cue("The graph widget starts with the graph you viewed last. To pick another, open it in Progress and add it from there.")
+    body.button("Add body weight widget") { Widgets.pinWeight(this) }
+    cue("The graph widget starts with the graph you viewed last. Its Edit button changes it and adds more graphs.")
 }

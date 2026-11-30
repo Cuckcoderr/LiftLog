@@ -12,21 +12,20 @@ import android.widget.LinearLayout
 import com.liftlog.app.widget.GraphWidget
 import com.liftlog.app.widget.Widgets
 
-private const val WEEKS = 5
-
-/** The in-app attendance calendar. Touch a day to read it. */
+/** The current cycle's attendance circles. Touch a day to read it. */
 @SuppressLint("ViewConstructor")
-private class CalendarView(context: Context, private val days: List<DayRecord>, private val today: Long,
-                           private val onTap: (DayRecord) -> Unit) : View(context) {
+private class CycleView(context: Context, private val days: List<DayRecord>, private val today: Long,
+                        private val onTap: (Int) -> Unit) : View(context) {
     override fun onDraw(canvas: Canvas) =
         Attendance.grid(canvas,width.toFloat(),height.toFloat(),resources.displayMetrics.density,days,today)
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if(event.action==MotionEvent.ACTION_UP) {
-            val header = context.dp(14)
-            val row = ((event.y-header)/((height-header)/WEEKS.toFloat())).toInt().coerceIn(0,WEEKS-1)
-            val column = (event.x/(width/7f)).toInt().coerceIn(0,6)
-            days.getOrNull(row*7+column)?.takeIf { it.date<=today }?.let(onTap)
+            val grid = Attendance.layout(days.size,width.toFloat(),height.toFloat(),resources.displayMetrics.density)
+            val row = (event.y/(height.toFloat()/grid.rows)).toInt().coerceIn(0,grid.rows-1)
+            val column = (event.x/(width.toFloat()/grid.columns)).toInt().coerceIn(0,grid.columns-1)
+            val index = row*grid.columns+column
+            if(index in days.indices) onTap(index)
         }
         return true
     }
@@ -39,18 +38,19 @@ internal fun MainActivity.progressScreen() {
     val names = routines.associate { it.id to it.name }
 
     val today = journal.today()
-    val first = Attendance.firstDate(today,WEEKS)
-    val days = journal.days(first,first+WEEKS*7-1)
+    val days = journal.cyclePass()
     val calendar = body.card()
     calendar.text("Punctuality",13,Palette.muted)
-    if(journal.activeCycle()==null && days.all { it.state==DayState.NONE })
-        calendar.text("Create a cycle on the Train screen to track each day.",14)
+    if(days.isEmpty()) calendar.text("Create a cycle on the Train screen to track each day.",14)
     else {
+        calendar.text(journal.activeCycle()!!.name+"  ·  "+date(days.first().date)+" to "+date(days.last().date),14)
         val detail = calendar.text("Tap a day for details",12,Palette.muted)
-        calendar.addView(CalendarView(this,days,today) { day ->
+        calendar.addView(CycleView(this,days,today) { index ->
+            val day = days[index]
+            val state = if(day.date<=today) Attendance.describe(day.state) else if(day.routines.isEmpty()) "Rest day" else "Coming up"
             val planned = if(day.routines.isEmpty()) "" else "  ·  " + day.routines.joinToString(", ") { id -> (names[id] ?: "?") + if(id in day.done) " ✓" else "" }
-            detail.text = date(day.date)+": "+Attendance.describe(day.state)+planned
-        }, LinearLayout.LayoutParams(-1,dp(250)))
+            detail.text = "Day ${index+1}, "+date(day.date)+": "+state+planned
+        }, LinearLayout.LayoutParams(-1,dp(76*((days.size+6)/7))))
         calendar.button("Add punctuality widget",Style.QUIET) { Widgets.pinPunctuality(this) }
     }
 
@@ -141,7 +141,7 @@ internal fun MainActivity.graphScreen() {
     c.chart(plot) { selected.text = reading(it) }
 
     graphOptions(body,spec) { graph = it; draw(true) }
-    body.button("Add this graph as a widget") { GraphWidget.pin(this,graph) }
+    body.button("Add this graph to a widget") { GraphWidget.offer(this,graph) }
     if(spec.kind==Kind.BODY) body.button("Log weight",Style.PRIMARY) { logBodyWeight() }
 
     if(plot.samples.isNotEmpty()) section("Entries")
@@ -190,6 +190,7 @@ internal fun MainActivity.bodyScreen() {
     val mode = journal.unit
     val entries = journal.bodyWeights()
     body.button("Log weight",Style.PRIMARY) { logBodyWeight() }
+    body.button("Add body weight widget",Style.QUIET) { Widgets.pinWeight(this) }
     if(entries.isEmpty()) { cue("No entries yet."); return }
     cue("Long press an entry to delete it.")
     entries.asReversed().forEach { entry ->
@@ -204,7 +205,7 @@ internal fun MainActivity.bodyScreen() {
     }
 }
 
-private fun MainActivity.logBodyWeight() {
+internal fun MainActivity.logBodyWeight() {
     val mode = journal.unit
     val box = column().apply { setPadding(dp(20),0,dp(20),0) }
     val last = journal.bodyWeights().lastOrNull()

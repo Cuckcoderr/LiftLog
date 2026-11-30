@@ -12,10 +12,10 @@ import android.widget.Toast
 import com.liftlog.app.MainActivity
 import com.liftlog.app.R
 
-/** Shared plumbing for the three home screen widgets. */
+/** Shared plumbing for the home screen widgets. */
 object Widgets {
     /** Redraws every widget; call after anything that changes workouts, the schedule or the theme. */
-    fun refresh(c: Context) { WorkoutWidget.refresh(c); PunctualityWidget.refresh(c); GraphWidget.refresh(c) }
+    fun refresh(c: Context) { WorkoutWidget.refresh(c); PunctualityWidget.refresh(c); GraphWidget.refresh(c); WeightWidget.refresh(c) }
     /** Redraws only the logging widget, for frequent edits such as typing a weight. */
     fun logging(c: Context) = WorkoutWidget.refresh(c)
 
@@ -24,6 +24,7 @@ object Widgets {
 
     fun pinLogging(c: Context) = pin(c,WorkoutWidget::class.java)
     fun pinPunctuality(c: Context) = pin(c,PunctualityWidget::class.java)
+    fun pinWeight(c: Context) = pin(c,WeightWidget::class.java)
     fun pin(c: Context, provider: Class<out AppWidgetProvider>, success: PendingIntent? = null) {
         val manager = AppWidgetManager.getInstance(c)
         if(manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(ComponentName(c,provider),null,success)
@@ -44,13 +45,13 @@ object Widgets {
     fun picture(c: Context): RemoteViews = RemoteViews(c.packageName,R.layout.widget_picture)
 
     /** The current size of a widget in pixels, with the density to draw at. Capped to keep bitmaps small. */
-    fun size(c: Context, id: Int, fallbackWidth: Int, fallbackHeight: Int): Triple<Int,Int,Float> {
+    fun size(c: Context, id: Int, fallbackWidth: Int, fallbackHeight: Int, around: Int = 44): Triple<Int,Int,Float> {
         val options = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
         val density = minOf(c.resources.displayMetrics.density,2.5f)
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it>0 } ?: fallbackWidth
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it>0 } ?: fallbackHeight
-        // 20dp of padding at the sides, and room for the title above the drawing.
-        val w = (width-20).coerceIn(140,420); val h = (height-44).coerceIn(80,420)
+        // 20dp of padding at the sides; [around] is the height taken by padding, title and buttons.
+        val w = (width-20).coerceIn(140,420); val h = (height-around).coerceIn(50,420)
         return Triple((w*density).toInt(),(h*density).toInt(),density)
     }
 }

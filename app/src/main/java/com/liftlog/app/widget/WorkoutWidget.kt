@@ -81,6 +81,9 @@ class WorkoutWidget : AppWidgetProvider() {
             R.id.reps_plus,R.id.widget_option1,R.id.widget_option2,R.id.widget_option3,R.id.widget_undo,R.id.widget_add,
             R.id.widget_remove,R.id.widget_finish)
         private val OPTIONS = listOf(R.id.widget_option1,R.id.widget_option2,R.id.widget_option3)
+        /** The button shape behind each option: its box, then the tinted background. */
+        private val OPTION_BOXES = listOf(R.id.widget_option1_box to R.id.widget_option1_back,
+            R.id.widget_option2_box to R.id.widget_option2_back, R.id.widget_option3_box to R.id.widget_option3_back)
 
         private fun state(c: Context) = c.getSharedPreferences("workout_widget",0)
         /** The exercise on show: the chosen one, else the first with a set left to log. */
@@ -111,6 +114,9 @@ class WorkoutWidget : AppWidgetProvider() {
             BUTTONS.forEach { views.setTextColor(it,Palette.accent); views.setViewVisibility(it,View.GONE) }
             views.setViewVisibility(R.id.widget_controls,View.GONE)
             views.setViewVisibility(R.id.widget_footer,View.GONE)
+            views.setViewVisibility(R.id.widget_spacer,View.GONE)
+            views.setViewVisibility(R.id.widget_primary_box,View.VISIBLE)
+            OPTION_BOXES.forEach { (box,back) -> views.setViewVisibility(box,View.GONE); views.tint(back,Palette.raised) }
             views.setTextViewText(R.id.widget_position,"")
             fun button(view: Int, title: String?, action: PendingIntent) {
                 views.setViewVisibility(view,View.VISIBLE)
@@ -197,7 +203,13 @@ class WorkoutWidget : AppWidgetProvider() {
             }
             views.setTextViewText(R.id.widget_exercise,heading)
             views.setTextViewText(R.id.widget_previous,detail)
-            OPTIONS.zip(options).forEach { (view,option) -> button(view,option.first,send(c,option.second)) }
+            OPTIONS.zip(options).forEachIndexed { i,(view,option) ->
+                views.setViewVisibility(OPTION_BOXES[i].first,View.VISIBLE)
+                button(view,option.first,send(c,option.second))
+            }
+            // Choices fill the widget; the heading still opens the app. With none, show a modest Open button.
+            views.setViewVisibility(if(options.isEmpty()) R.id.widget_spacer else R.id.widget_primary_box,
+                if(options.isEmpty()) View.VISIBLE else View.GONE)
         }
     }
 }

@@ -8,3 +8,6 @@ local.properties
 *.keystore
 .kotlin/
 dist/
+
+# Local notes, not part of the project
+1 rep max logic.md

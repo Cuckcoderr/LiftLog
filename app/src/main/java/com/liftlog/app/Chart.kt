@@ -87,20 +87,23 @@ object ChartPainter {
 
         val points = plot.samples.map { x(it.at.toDouble()) to y(it.value) }
         paint.style = Paint.Style.STROKE; paint.strokeJoin = Paint.Join.ROUND
+        // With a curve on top, the data behind it steps back.
+        val faded = curvePoints.isNotEmpty()
         if(plot.join && points.size>1) {
-            paint.color = mix(Palette.ground,Palette.accent,0.6f); paint.strokeWidth = px(1.5f)
+            paint.color = mix(Palette.ground,Palette.accent,if(faded) 0.3f else 0.6f); paint.strokeWidth = px(1.5f)
             canvas.drawPath(path(points), paint)
         }
-        if(curvePoints.isNotEmpty()) {
+        paint.style = Paint.Style.FILL
+        paint.color = if(faded) mix(Palette.ground,Palette.accent,0.55f) else Palette.accent
+        val radius = px(if(points.size>60) 2.5f else 4f)
+        points.forEach { canvas.drawCircle(it.first,it.second,radius,paint) }
+        if(faded) {
             // Dashed and in the text colour, so it cannot be mistaken for the joining segments.
-            paint.color = Palette.ink; paint.strokeWidth = px(2f)
+            paint.style = Paint.Style.STROKE; paint.color = Palette.ink; paint.strokeWidth = px(2.5f)
             paint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(px(6f),px(4f)),0f)
             canvas.drawPath(path(curvePoints.map { x(it.first) to y(it.second) }), paint)
             paint.pathEffect = null
         }
-        paint.style = Paint.Style.FILL; paint.color = Palette.accent
-        val radius = px(if(points.size>60) 2.5f else 4f)
-        points.forEach { canvas.drawCircle(it.first,it.second,radius,paint) }
         points.getOrNull(selected)?.let { (cx,cy) ->
             paint.style = Paint.Style.STROKE; paint.strokeWidth = px(2f); paint.color = Palette.ink
             canvas.drawCircle(cx,cy,px(7f),paint)

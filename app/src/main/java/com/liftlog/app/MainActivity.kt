@@ -26,6 +26,9 @@ class MainActivity : Activity() {
         const val ADD_EXERCISE = "add"
         const val OPEN_GRAPH = "graph"
         const val SPEC = "spec"
+        const val LOG_WEIGHT = "weight"
+        /** Screens that show logged data, redrawn when a widget may have changed it. */
+        private val LIVE = setOf("Workout","Train","Progress","Body","Graph")
     }
     internal val journal by lazy { Journal.get(this) }
     internal val catalog by lazy { journal.library().toMutableList() }
@@ -43,7 +46,7 @@ class MainActivity : Activity() {
     internal var historyId = 0L
     internal var graph = GraphSpec(Kind.BODY)
     private val changes = object: BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { if(screen=="Workout" || screen=="Train") draw(true) }
+        override fun onReceive(c: Context, i: Intent) { if(screen in LIVE) draw(true) }
     }
 
     override fun onCreate(state: Bundle?) {
@@ -80,7 +83,7 @@ class MainActivity : Activity() {
         super.onStart()
         if(Build.VERSION.SDK_INT>=33) registerReceiver(changes, IntentFilter(WorkoutWidget.CHANGED),RECEIVER_NOT_EXPORTED)
         else @Suppress("DEPRECATION") registerReceiver(changes,IntentFilter(WorkoutWidget.CHANGED))
-        if(screen=="Workout" || screen=="Train") draw(true)
+        if(screen in LIVE) draw(true)
     }
     override fun onStop() { unregisterReceiver(changes); Widgets.refresh(this); super.onStop() }
     override fun onNewIntent(intent: Intent) {
@@ -97,6 +100,7 @@ class MainActivity : Activity() {
                 if(session!=null) pick(journal.rows(session.id).map { it.move }.toSet()) { journal.addMove(session.id,it); changed() }
             }
             OPEN_GRAPH -> intent.getStringExtra(SPEC)?.let { GraphSpec.decode(it) }?.let { graph = it; go("Graph") }
+            LOG_WEIGHT -> { go("Progress"); logBodyWeight() }
             else -> return false
         }
         // Handled once: rotating the screen must not repeat it.
