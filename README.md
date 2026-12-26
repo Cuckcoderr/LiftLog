@@ -139,3 +139,7 @@ A fresh install includes the exercise library. For a month of sample workouts, c
 ## Credits
 
 The exercise catalog comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). The source revision and public-domain license are in [the exercise assets](app/src/main/assets).
+
+## License
+
+LiftLog is released under the [MIT License](LICENSE).
